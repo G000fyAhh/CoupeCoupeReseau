@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur Subnetting ECF - Ultime</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --panel: #ffffff;
+            --text: #1e293b;
+            --accent: #2563eb;
+            --success: #16a34a;
+            --error: #dc2626;
+            --input-bg: #e2e8f0;
+            --input-border: #cbd5e1;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 2rem;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+        }
+        .app-wrapper {
+            max-width: 1000px;
+            width: 100%;
+        }
+        
+        h1 { text-align: center; margin-top: 0; margin-bottom: 2rem; font-size: 1.8rem; color: #0f172a; }
+
+        .main-layout {
+            display: flex;
+            gap: 2rem;
+            align-items: flex-start;
+        }
+
+        .container {
+            background-color: var(--panel);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            flex: 3;
+        }
+        
+        .brouillon-container {
+            background-color: transparent;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 2px dashed #94a3b8;
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .brouillon-container h3 { margin-top: 0; color: #475569; }
+
+        .controls { 
+            display: flex; 
+            gap: 1rem; 
+            margin-bottom: 1.5rem; 
+            align-items: center; 
+            justify-content: space-between;
+            background-color: var(--input-bg);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        .controls-left { display: flex; gap: 1rem; align-items: center; }
+        
+        select { padding: 0.5rem; border-radius: 6px; border: 1px solid var(--input-border); outline: none; }
+        
+        .btn-methode {
+            background-color: #475569;
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-methode:hover { background-color: #334155; }
+
+        .exercice-box {
+            background-color: var(--input-bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            border-left: 4px solid var(--accent);
+        }
+        .network-target { font-weight: bold; color: var(--accent); font-size: 1.4rem; }
+        
+        .form-group { margin-bottom: 1rem; display: flex; flex-direction: column; }
+        label { margin-bottom: 0.5rem; font-size: 0.9rem; font-weight: 600; color: #475569; }
+        input, textarea {
+            padding: 0.75rem;
+            border-radius: 6px;
+            border: 2px solid var(--input-border);
+            background-color: var(--panel);
+            color: var(--text);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        textarea { resize: vertical; min-height: 150px; }
+        input:focus, textarea:focus { border-color: var(--accent); }
+        
+        input.correct { border-color: var(--success); background-color: #dcfce7; }
+        input.incorrect { border-color: var(--error); background-color: #fee2e2; }
+        
+        .correction-label {
+            color: var(--success);
+            font-size: 0.85rem;
+            margin-top: 0.35rem;
+            font-weight: bold;
+        }
+        
+        .btn-row { display: flex; gap: 1rem; margin-top: 2rem; }
+        button { flex: 1; padding: 1rem; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        button:hover { opacity: 0.9; }
+        .btn-generate { background-color: var(--accent); color: white; }
+        .btn-check { background-color: var(--success); color: white; }
+        .btn-solve { background-color: #cbd5e1; color: #334155; }
+        
+        .section-title {
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--accent);
+            border-bottom: 2px solid var(--input-bg);
+            padding-bottom: 0.5rem;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center; align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--panel);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+        .modal-content h2 { color: var(--accent); margin-top: 0; }
+        .close-btn {
+            background: var(--error); color: white;
+            padding: 0.5rem 1rem; margin-top: 1.5rem;
+            width: 100%;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { border: 1px solid var(--input-border); padding: 0.5rem; text-align: center; }
+        th { background: var(--input-bg); }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <h1>CoupeCoupeRéseau</h1>
+
+    <div class="main-layout">
+        <div class="container">
+            <div class="controls">
+                <div class="controls-left">
+                    <label for="difficulte" style="margin:0;">Niveau :</label>
+                    <select id="difficulte">
+                        <option value="facile">Facile (/8, /16, /24)</option>
+                        <option value="moyen" selected>Moyen (Aléatoire)</option>
+                        <option value="difficile">Difficile (Masques avancés)</option>
+                    </select>
+                </div>
+                <button class="btn-methode" onclick="toggleModal(true)">Fiche Méthode</button>
+            </div>
+
+            <div class="exercice-box" id="enonce">
+                Génère un exercice pour commencer.
+            </div>
+
+            <div id="form-area" style="display: none;">
+                <div class="form-group">
+                    <label>Nouveau Masque (ex: 22 ou /22)</label>
+                    <input type="text" id="in_mask" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Le Pas</label>
+                    <input type="text" id="in_pas" autocomplete="off">
+                </div>
+
+                <div class="section-title">Premier Sous-Réseau</div>
+                <div class="form-group">
+                    <label>Adresse Réseau 1 avec son masque (ex: 10.1.0.0/22)</label>
+                    <input type="text" id="in_ar1" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Première IP utile</label>
+                    <input type="text" id="in_ip1" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Dernière IP utile</label>
+                    <input type="text" id="in_ip2" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Broadcast 1</label>
+                    <input type="text" id="in_bc1" autocomplete="off">
+                </div>
+
+                <div class="section-title">Deuxième Sous-Réseau</div>
+                <div class="form-group">
+                    <label>Adresse Réseau 2 avec son masque (ex: 10.1.4.0/22)</label>
+                    <input type="text" id="in_ar2" autocomplete="off">
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn-generate" onclick="generer()">Nouvel Exercice</button>
+                <button class="btn-check" id="btn-verifier" style="display:none;" onclick="verifier()">Vérifier</button>
+                <button class="btn-solve" id="btn-solution" style="display:none;" onclick="solution()">Correction</button>
+            </div>
+        </div>
+
+        <div class="brouillon-container">
+            <h3>Zone de Brouillon</h3>
+            <div class="form-group">
+                <label>Doigts levés (Nb de bits) :</label>
+                <input type="text" placeholder="Ex: 4 doigts">
+            </div>
+            <div class="form-group">
+                <label>Calcul du masque :</label>
+                <input type="text" placeholder="Ex: /16 + 4 = /20">
+            </div>
+            <div class="form-group">
+                <label>Valeur du Pas :</label>
+                <input type="text" placeholder="128 > 64 > 32 > 16...">
+            </div>
+            <div class="form-group" style="flex:1;">
+                <label>Notes libres :</label>
+                <textarea placeholder="Pose tes calculs d'IP ici..."></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="methodeModal">
+    <div class="modal-content">
+        <h2>La Méthode des Deux Mains</h2>
+        
+        <h3 style="color:#475569;">Main Gauche : Trouver le Masque</h3>
+        <p>Compte le nombre de réseaux dont tu as besoin avec les puissances de 2 :</p>
+        <p><strong>2, 4, 8, 16, 32, 64, 128...</strong></p>
+        <p>Le nombre de doigts levés = <strong>le nombre de bits à ajouter</strong> au masque de départ.</p>
+        
+        <h3 style="color:#475569;">Main Droite : Trouver le Pas</h3>
+        <p>Si tu pars d'un octet vierge (/8, /16, /24), compte tes doigts depuis 128 :</p>
+        <table>
+            <tr>
+                <th>Doigt</th>
+                <td>1er</td><td>2e</td><td>3e</td><td>4e</td><td>5e</td><td>6e</td><td>7e</td>
+            </tr>
+            <tr>
+                <th>Valeur</th>
+                <td>128</td><td>64</td><td>32</td><td>16</td><td>8</td><td>4</td><td>2</td>
+            </tr>
+        </table>
+        <p><strong>Attention :</strong> Si ton masque de départ entame déjà l'octet (ex: /18), tes doigts continuent la suite là où le masque s'est arrêté (dans l'exemple du /18, tu pars de 32).</p>
+        
+        <h3 style="color:#475569;">Astuce Réseaux Suivants</h3>
+        <p>Formule pour trouver directement le réseau N : <code>Pas × (N - 1)</code></p>
+        
+        <button class="close-btn" onclick="toggleModal(false)">Fermer</button>
+    </div>
+</div>
+
+<script>
+    let currentSolution = {};
+
+    function toggleModal(show) {
+        document.getElementById('methodeModal').style.display = show ? 'flex' : 'none';
+    }
+
+    function ip2int(ip) {
+        return ip.split('.').reduce((int, oct) => (int << 8) + parseInt(oct, 10), 0) >>> 0;
+    }
+
+    function int2ip(int) {
+        return [(int >>> 24) & 255, (int >>> 16) & 255, (int >>> 8) & 255, int & 255].join('.');
+    }
+
+    function cleanInput(val) {
+        return val.trim().replace(/\s/g, '');
+    }
+
+    function generer() {
+        document.getElementById('form-area').style.display = 'block';
+        document.getElementById('btn-verifier').style.display = 'block';
+        document.getElementById('btn-solution').style.display = 'block';
+        
+        const inputs = document.querySelectorAll('#form-area input');
+        inputs.forEach(i => { i.value = ''; i.className = ''; });
+        document.querySelectorAll('.correction-label').forEach(e => e.remove());
+
+        const difficulte = document.getElementById('difficulte').value;
+
+        const prefixes = [
+            [10, Math.floor(Math.random() * 256), Math.floor(Math.random() * 256), 0],
+            [172, 16 + Math.floor(Math.random() * 16), Math.floor(Math.random() * 256), 0],
+            [192, 168, Math.floor(Math.random() * 256), 0]
+        ];
+        const octets = prefixes[Math.floor(Math.random() * prefixes.length)];
+        let randomIpInt = ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0;
+        
+        let baseMask;
+        if (difficulte === 'facile') {
+            const masquesFaciles = [8, 16, 24];
+            baseMask = masquesFaciles[Math.floor(Math.random() * masquesFaciles.length)];
+        } else if (difficulte === 'difficile') {
+            baseMask = Math.floor(Math.random() * 20) + 9;
+        } else {
+            do {
+                baseMask = Math.floor(Math.random() * 17) + 8;
+            } while ([8, 16, 24].includes(baseMask));
+        }
+
+        const subnetMaskInt = ~((1 << (32 - baseMask)) - 1) >>> 0;
+        const networkInt = (randomIpInt & subnetMaskInt) >>> 0;
+        const baseIp = int2ip(networkInt);
+
+        const maxFingers = 30 - baseMask;
+        const maxSubnetsPossible = Math.pow(2, maxFingers);
+        const maxRealistic = Math.min(128, maxSubnetsPossible); 
+        
+        let target;
+        if (difficulte === 'facile') {
+            const ciblesFaciles = [2, 4, 8, 16, 32];
+            target = ciblesFaciles[Math.floor(Math.random() * ciblesFaciles.length)];
+            if (target > maxRealistic) target = Math.max(2, Math.floor(maxRealistic / 2));
+        } else {
+            target = Math.floor(Math.random() * (maxRealistic - 2 + 1)) + 2;
+        }
+
+        document.getElementById('enonce').innerHTML = `
+            Réseau de départ : <span class="network-target">${baseIp} /${baseMask}</span><br>
+            Objectif : Créer <span class="network-target">${target}</span> sous-réseaux.
+        `;
+
+        const fingers = Math.ceil(Math.log2(target));
+        const newMask = baseMask + fingers;
+        
+        // Calcul du pas infaillible
+        let mod = newMask % 8;
+        if (mod === 0) mod = 8;
+        const pas = Math.pow(2, 8 - mod);
+
+        const subnetSize = Math.pow(2, 32 - newMask);
+
+        const ar1 = networkInt;
+        const bc1 = ar1 + subnetSize - 1;
+        const ar2 = ar1 + subnetSize;
+
+        currentSolution = {
+            in_mask: newMask.toString(),
+            in_pas: pas.toString(),
+            in_ar1: int2ip(ar1) + '/' + newMask,
+            in_ip1: int2ip(ar1 + 1),
+            in_ip2: int2ip(bc1 - 1),
+            in_bc1: int2ip(bc1),
+            in_ar2: int2ip(ar2) + '/' + newMask
+        };
+    }
+
+    function verifier() {
+        document.querySelectorAll('.correction-label').forEach(e => e.remove());
+        
+        for (const [id, expected] of Object.entries(currentSolution)) {
+            const el = document.getElementById(id);
+            let userVal = cleanInput(el.value);
+            
+            if (id === 'in_mask' && !userVal.includes('/')) {
+                userVal = userVal; 
+            } else if (id === 'in_mask' && userVal.includes('/')) {
+                userVal = userVal.replace('/', '');
+            }
+
+            if (userVal === expected) {
+                el.className = 'correct';
+            } else {
+                el.className = 'incorrect';
+            }
+        }
+    }
+
+    function solution() {
+        verifier(); 
+        
+        for (const [id, expected] of Object.entries(currentSolution)) {
+            const el = document.getElementById(id);
+            let userVal = cleanInput(el.value);
+            if (id === 'in_mask' && userVal.includes('/')) userVal = userVal.replace('/', '');
+            
+            if (userVal !== expected) {
+                const label = document.createElement('div');
+                label.className = 'correction-label';
+                label.innerText = 'Attendu : ' + (id === 'in_mask' ? '/' : '') + expected;
+                el.parentNode.appendChild(label);
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
